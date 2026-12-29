@@ -1106,7 +1106,7 @@ void ObjFile::initializeSections() {
       // `nullptr` for the normal case. However, if -r or --emit-relocs is
       // specified, we need to copy them to the output. (Some post link analysis
       // tools specify --emit-relocs to obtain the information.)
-      if (ctx.arg.copyRelocs) {
+      if (ctx.arg.copyRelocsFor(s->flags)) {
         auto *isec = makeThreadLocal<InputSection>(
             *this, sec, checkOrDefault(getSectionName(sec, shstrtab)));
         // If the relocated section is discarded (due to /DISCARD/ or

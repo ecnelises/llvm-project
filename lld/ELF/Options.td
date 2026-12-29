@@ -205,6 +205,8 @@ defm eh_frame_hdr: B<"eh-frame-hdr",
     "Request creation of .eh_frame_hdr section and PT_GNU_EH_FRAME segment header",
     "Do not create .eh_frame_hdr section">;
 
+def emit_relocs_alloc: F<"emit-relocs-alloc">,
+  HelpText<"Emit static relocations only for sections with SHF_ALLOC">;
 def emit_relocs: F<"emit-relocs">, HelpText<"Generate relocations in output">;
 
 def enable_new_dtags: F<"enable-new-dtags">,

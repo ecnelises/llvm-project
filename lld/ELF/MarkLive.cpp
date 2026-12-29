@@ -436,7 +436,7 @@ template <bool TrackWhyLive> void MarkLive<TrackWhyLive>::run() {
         sec->markLive();
         for (InputSection *isec : sec->dependentSections())
           isec->markLive();
-        if (markUsed)
+        if (markUsed && ctx.arg.copyRelocsFor(sec->flags))
           markUsedSymbols(*sec);
       }
     }
@@ -561,9 +561,9 @@ void elf::markLive(Ctx &ctx) {
     // See markUsedSymbols.
     if (ctx.arg.copyRelocs &&
         (ctx.arg.discard != DiscardPolicy::None || ctx.arg.retainSymbols))
-      parallelForEach(ctx.objectFiles, [](ELFFileBase *file) {
+      parallelForEach(ctx.objectFiles, [&](ELFFileBase *file) {
         for (InputSection *sec : file->getSections())
-          if (sec)
+          if (sec && ctx.arg.copyRelocsFor(sec->flags))
             markUsedSymbols(*sec);
       });
     return;

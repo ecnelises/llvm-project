@@ -360,6 +360,7 @@ struct Config {
   bool ehFrameHdr;
   bool emitLLVM;
   bool emitRelocs;
+  bool emitRelocsAlloc;
   bool enableNewDtags;
   bool enableNonContiguousRegions;
   bool executeOnly;
@@ -500,6 +501,11 @@ struct Config {
   // True if we need to pass through relocations in input files to the
   // output file. Usually false because we consume relocations.
   bool copyRelocs;
+
+  bool copyRelocsFor(uint64_t flags) const {
+    return copyRelocs &&
+           (!emitRelocsAlloc || relocatable || (flags & llvm::ELF::SHF_ALLOC));
+  }
 
   // True if the target is ELF64. False if ELF32.
   bool is64;

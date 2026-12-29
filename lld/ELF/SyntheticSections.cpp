@@ -2000,6 +2000,16 @@ void SymbolTableBaseSection::finalizeContents() {
 
   if (this->type != SHT_DYNSYM) {
     sortSymTabSymbols();
+    // Local symbols never appear in .dynsym. Reuse their index slot to
+    // avoid hashing potentially millions of temporary assembler labels.
+    if (ctx.arg.copyRelocs) {
+      uint32_t index = 0;
+      for (const SymbolTableEntry &e : symbols) {
+        if (!e.sym->isLocal())
+          break;
+        e.sym->dynsymIndex = ++index;
+      }
+    }
     return;
   }
 
@@ -2018,8 +2028,7 @@ void SymbolTableBaseSection::finalizeContents() {
   }
 
   // The dynamic symbol table records each symbol's index in the symbol itself.
-  // The static .symtab cannot (the slot is taken) and instead uses a lazy
-  // lookup table; see getSymbolIndex.
+  // Non-local symbols also need a separate .symtab lookup table.
   size_t i = 0;
   for (const SymbolTableEntry &s : symbols)
     s.sym->dynsymIndex = ++i;
@@ -2086,16 +2095,21 @@ void SymbolTableBaseSection::addSymbol(Symbol *b) {
 
 size_t SymbolTableBaseSection::getSymbolIndex(const Symbol &sym) {
   if (this == ctx.in.dynSymTab.get())
+    return sym.isLocal() ? 0 : sym.dynsymIndex;
+  if (ctx.arg.copyRelocs && sym.isLocal() && !sym.isSection())
     return sym.dynsymIndex;
 
   // Initialize the symbol lookup table lazily. This is used for the static
   // symbol table (.symtab), e.g. with -r or --emit-relocs.
   llvm::call_once(onceFlag, [&] {
-    symbolIndexMap.reserve(symbols.size());
+    size_t locals = ctx.arg.copyRelocs ? getParent()->info - 1 : 0;
+    symbolIndexMap.reserve(symbols.size() - locals);
     size_t i = 0;
     for (const SymbolTableEntry &e : symbols) {
       if (e.sym->type == STT_SECTION)
         sectionIndexMap[e.sym->getOutputSection()] = ++i;
+      else if (ctx.arg.copyRelocs && e.sym->isLocal())
+        ++i;
       else
         symbolIndexMap[e.sym] = ++i;
     }

@@ -318,6 +318,8 @@ public:
   // A ctx.symAux index used to access GOT/PLT entry indexes. This is allocated
   // in postScanRelocations().
   uint32_t auxIdx = 0;
+  // For local symbols (never in .dynsym), reused as the .symtab index
+  // when copying relocations.
   uint32_t dynsymIndex = 0;
 
   // If `file` is SharedFile (for SharedSymbol or copy-relocated Defined), this
